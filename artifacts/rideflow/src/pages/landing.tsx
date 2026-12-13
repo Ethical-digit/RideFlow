@@ -14,7 +14,8 @@ const STEPS = [
 ];
 
 const DEMO = [
-  { role: "Student", email: "student1@rideflow.test", pw: "Student123!" },
+  { role: "Student 1", email: "student1@rideflow.test", pw: "Student123!" },
+  { role: "Student 2", email: "student2@rideflow.test", pw: "Student123!" },
   { role: "Dispatcher", email: "dispatch@rideflow.test", pw: "Dispatch123!" },
   { role: "Conductor", email: "conductor@rideflow.test", pw: "Conductor123!" },
   { role: "Admin", email: "admin@rideflow.test", pw: "Admin123!" },
@@ -80,7 +81,7 @@ export default function Landing() {
             <div className="grid gap-2 border-t border-slate-100 p-4 sm:grid-cols-2 rf-in">
               {DEMO.map((d) => (
                 <Link key={d.role} href={`/login?email=${encodeURIComponent(d.email)}&pw=${encodeURIComponent(d.pw)}`}
-                  className="rounded-xl bg-slate-50 p-3 hover:bg-blue-50" data-testid={`link-demo-${d.role.toLowerCase()}`}>
+                  className="rounded-xl bg-slate-50 p-3 hover:bg-blue-50" data-testid={`link-demo-${d.role.toLowerCase().replace(/\s+/g, "-")}`}>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#1a56db]">{d.role}</p>
                   <p className="mt-0.5 font-mono text-sm text-slate-800">{d.email}</p>
                   <p className="font-mono text-xs text-slate-500">{d.pw}</p>
