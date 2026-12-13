@@ -1,0 +1,1698 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: OAU RideFlow API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: config
+  - name: auth
+  - name: public
+  - name: wallet
+  - name: payments
+  - name: queue
+  - name: staff
+  - name: admin
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /config:
+    get:
+      operationId: getConfig
+      tags: [config]
+      summary: Get public app configuration
+      responses:
+        "200":
+          description: Public configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppConfig"
+
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Register a new student account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupInput"
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Log in with email and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Log out current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get currently authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /stops:
+    get:
+      operationId: listStops
+      tags: [public]
+      summary: List active stops
+      responses:
+        "200":
+          description: List of stops
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stop"
+
+  /routes:
+    get:
+      operationId: listRoutes
+      tags: [public]
+      summary: List active routes with live queue lengths and wait estimates
+      parameters:
+        - name: stopId
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of routes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RouteWithQueue"
+
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get current student ticket balance, ledger, and payments
+      responses:
+        "200":
+          description: Wallet summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payments/initiate:
+    post:
+      operationId: initiatePayment
+      tags: [payments]
+      summary: Initiate NOVAC ticket purchase checkout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInitiateInput"
+      responses:
+        "200":
+          description: Checkout initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentInitiateResponse"
+        "400":
+          description: Invalid ticket quantity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payments/{reference}/status:
+    get:
+      operationId: getPaymentStatus
+      tags: [payments]
+      summary: Check and re-verify payment status with NOVAC
+      parameters:
+        - name: reference
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentStatusResponse"
+        "404":
+          description: Payment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payments/mock-complete:
+    post:
+      operationId: mockCompletePayment
+      tags: [payments]
+      summary: Complete a mock payment when PAYMENT_MODE=mock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MockPaymentInput"
+      responses:
+        "200":
+          description: Mock payment processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentStatusResponse"
+        "400":
+          description: Mock mode disabled or invalid reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /queue/join:
+    post:
+      operationId: joinQueue
+      tags: [queue]
+      summary: Join a route virtual queue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueueJoinInput"
+      responses:
+        "201":
+          description: Joined queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueEntryDetail"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "402":
+          description: Insufficient tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already in an active queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /queue/me:
+    get:
+      operationId: getMyQueue
+      tags: [queue]
+      summary: Get current student active queue entry, position, and wait estimate
+      responses:
+        "200":
+          description: Current queue state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyQueueResponse"
+
+  /queue/checkin:
+    post:
+      operationId: checkinQueue
+      tags: [queue]
+      summary: Check in physically at stop using signed QR token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueueCheckinInput"
+      responses:
+        "200":
+          description: Checked in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueEntryDetail"
+        "400":
+          description: Invalid token or wrong stop
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /queue/cancel:
+    post:
+      operationId: cancelQueue
+      tags: [queue]
+      summary: Cancel active queue entry
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /queue/history:
+    get:
+      operationId: getQueueHistory
+      tags: [queue]
+      summary: Get student's past queue entries and trips
+      responses:
+        "200":
+          description: Queue history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QueueEntryDetail"
+
+  /staff/queue:
+    get:
+      operationId: getStaffQueue
+      tags: [staff]
+      summary: Get live queue lists for a route
+      parameters:
+        - name: routeId
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Staff queue view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffQueueResponse"
+
+  /staff/arrive:
+    post:
+      operationId: staffVehicleArrive
+      tags: [staff]
+      summary: Record vehicle arrival and atomically call next N checked-in passengers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleArriveInput"
+      responses:
+        "200":
+          description: Passengers called
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VehicleArriveResponse"
+
+  /staff/manual-checkin:
+    post:
+      operationId: staffManualCheckin
+      tags: [staff]
+      summary: Manually check in a waiting passenger at the stop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffManualCheckinInput"
+      responses:
+        "200":
+          description: Checked in manually
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueEntryDetail"
+
+  /staff/walkup:
+    post:
+      operationId: staffAddWalkup
+      tags: [staff]
+      summary: Register a walk-up passenger without a phone directly as PRESENT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffWalkupInput"
+      responses:
+        "201":
+          description: Walk-up entry created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueEntryDetail"
+
+  /staff/remove:
+    post:
+      operationId: staffRemoveEntry
+      tags: [staff]
+      summary: Remove or mark no-show on a queue entry with audit reason
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StaffRemoveInput"
+      responses:
+        "200":
+          description: Entry removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /board:
+    post:
+      operationId: boardPassenger
+      tags: [staff]
+      summary: Atomically validate boarding QR or 6-char code, deduct tickets, and mark BOARDED
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoardInput"
+      responses:
+        "200":
+          description: Passenger boarded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoardResponse"
+        "402":
+          description: Insufficient tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Invalid code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Already used, expired, wrong route, or not called
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get operator dashboard KPIs, hourly boardings, and live route queues
+      responses:
+        "200":
+          description: Admin dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStatsResponse"
+
+  /admin/stops:
+    get:
+      operationId: adminListStops
+      tags: [admin]
+      summary: List all stops (including inactive)
+      responses:
+        "200":
+          description: All stops
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stop"
+    post:
+      operationId: adminCreateStop
+      tags: [admin]
+      summary: Create a new stop
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StopInput"
+      responses:
+        "201":
+          description: Stop created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stop"
+
+  /admin/stops/{id}:
+    put:
+      operationId: adminUpdateStop
+      tags: [admin]
+      summary: Update a stop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StopUpdate"
+      responses:
+        "200":
+          description: Stop updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stop"
+
+  /stops/{id}/qr:
+    get:
+      operationId: getStopQr
+      tags: [admin]
+      summary: Get signed rotating check-in QR URL for a stop
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Signed stop QR payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StopQrResponse"
+
+  /admin/routes:
+    get:
+      operationId: adminListRoutes
+      tags: [admin]
+      summary: List all routes (including inactive)
+      responses:
+        "200":
+          description: All routes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RouteItem"
+    post:
+      operationId: adminCreateRoute
+      tags: [admin]
+      summary: Create a new route
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteInput"
+      responses:
+        "201":
+          description: Route created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteItem"
+
+  /admin/routes/{id}:
+    put:
+      operationId: adminUpdateRoute
+      tags: [admin]
+      summary: Update a route
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteUpdate"
+      responses:
+        "200":
+          description: Route updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteItem"
+
+  /admin/vehicles:
+    get:
+      operationId: adminListVehicles
+      tags: [admin]
+      summary: List all vehicles
+      responses:
+        "200":
+          description: All vehicles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vehicle"
+    post:
+      operationId: adminCreateVehicle
+      tags: [admin]
+      summary: Create a new vehicle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInput"
+      responses:
+        "201":
+          description: Vehicle created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+
+  /admin/vehicles/{id}:
+    put:
+      operationId: adminUpdateVehicle
+      tags: [admin]
+      summary: Update a vehicle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleUpdate"
+      responses:
+        "200":
+          description: Vehicle updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vehicle"
+
+  /admin/settings:
+    get:
+      operationId: adminGetSettings
+      tags: [admin]
+      summary: Get editable operator settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsMap"
+    put:
+      operationId: adminUpdateSettings
+      tags: [admin]
+      summary: Update operator settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsMap"
+
+  /admin/payments:
+    get:
+      operationId: adminListPayments
+      tags: [admin]
+      summary: List all payments with optional search and status filter
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payments list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminPaymentItem"
+
+  /admin/audit:
+    get:
+      operationId: adminListAudit
+      tags: [admin]
+      summary: List audit log entries
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit log list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLogItem"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    UserRole:
+      type: string
+      enum: [STUDENT, DISPATCHER, CONDUCTOR, ADMIN]
+
+    TransportMode:
+      type: string
+      enum: [BUS, TRICYCLE]
+
+    QueueStatus:
+      type: string
+      enum: [WAITING_REMOTE, PRESENT, CALLED, BOARDED, MISSED, CANCELLED]
+
+    PaymentStatus:
+      type: string
+      enum: [PENDING, SUCCESS, FAILED, ABANDONED]
+
+    AppConfig:
+      type: object
+      required:
+        - ticketPriceKobo
+        - ticketPriceNaira
+        - callWindowSeconds
+        - defaultBusSeats
+        - defaultTricycleSeats
+        - operatorName
+        - maxTicketsPerPurchase
+        - paymentMode
+        - sampleDataNotice
+      properties:
+        ticketPriceKobo:
+          type: integer
+        ticketPriceNaira:
+          type: integer
+        callWindowSeconds:
+          type: integer
+        defaultBusSeats:
+          type: integer
+        defaultTricycleSeats:
+          type: integer
+        operatorName:
+          type: string
+        maxTicketsPerPurchase:
+          type: integer
+        paymentMode:
+          type: string
+          enum: [novac, mock]
+        sampleDataNotice:
+          type: boolean
+
+    User:
+      type: object
+      required: [id, name, email, role, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        role:
+          $ref: "#/components/schemas/UserRole"
+        createdAt:
+          type: string
+
+    SignupInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 6
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    Stop:
+      type: object
+      required: [id, code, name, active]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        active:
+          type: boolean
+
+    StopInput:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          minLength: 2
+        name:
+          type: string
+          minLength: 2
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        active:
+          type: boolean
+
+    StopUpdate:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+        name:
+          type: string
+          minLength: 2
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        active:
+          type: boolean
+
+    StopQrResponse:
+      type: object
+      required: [stopId, stopCode, stopName, checkinUrl, token, expiresAt, rotatesEverySeconds]
+      properties:
+        stopId:
+          type: integer
+        stopCode:
+          type: string
+        stopName:
+          type: string
+        checkinUrl:
+          type: string
+        token:
+          type: string
+        expiresAt:
+          type: string
+        rotatesEverySeconds:
+          type: integer
+
+    WaitEstimate:
+      type: object
+      required: [available]
+      properties:
+        available:
+          type: boolean
+        minMin:
+          type: ["integer", "null"]
+        maxMin:
+          type: ["integer", "null"]
+
+    RouteItem:
+      type: object
+      required: [id, name, fromStopId, fromStopName, fromStopCode, toName, ticketsRequired, mode, active]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        fromStopId:
+          type: integer
+        fromStopName:
+          type: string
+        fromStopCode:
+          type: string
+        toName:
+          type: string
+        ticketsRequired:
+          type: integer
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        active:
+          type: boolean
+
+    RouteWithQueue:
+      type: object
+      required:
+        - id
+        - name
+        - fromStopId
+        - fromStopName
+        - fromStopCode
+        - toName
+        - ticketsRequired
+        - mode
+        - active
+        - presentCount
+        - waitingRemoteCount
+        - calledCount
+        - eta
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        fromStopId:
+          type: integer
+        fromStopName:
+          type: string
+        fromStopCode:
+          type: string
+        toName:
+          type: string
+        ticketsRequired:
+          type: integer
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        active:
+          type: boolean
+        presentCount:
+          type: integer
+        waitingRemoteCount:
+          type: integer
+        calledCount:
+          type: integer
+        eta:
+          $ref: "#/components/schemas/WaitEstimate"
+
+    RouteInput:
+      type: object
+      required: [name, fromStopId, toName, ticketsRequired, mode]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        fromStopId:
+          type: integer
+        toName:
+          type: string
+          minLength: 2
+        ticketsRequired:
+          type: integer
+          minimum: 1
+          maximum: 10
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        active:
+          type: boolean
+
+    RouteUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        fromStopId:
+          type: integer
+        toName:
+          type: string
+          minLength: 2
+        ticketsRequired:
+          type: integer
+          minimum: 1
+          maximum: 10
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        active:
+          type: boolean
+
+    Vehicle:
+      type: object
+      required: [id, code, mode, seats, active]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        seats:
+          type: integer
+        active:
+          type: boolean
+
+    VehicleInput:
+      type: object
+      required: [code, mode, seats]
+      properties:
+        code:
+          type: string
+          minLength: 2
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        seats:
+          type: integer
+          minimum: 1
+          maximum: 120
+        active:
+          type: boolean
+
+    VehicleUpdate:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 2
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        seats:
+          type: integer
+          minimum: 1
+          maximum: 120
+        active:
+          type: boolean
+
+    LedgerItem:
+      type: object
+      required: [id, delta, reason, createdAt]
+      properties:
+        id:
+          type: integer
+        delta:
+          type: integer
+        reason:
+          type: string
+          enum: [PURCHASE, BOARDING, ADJUSTMENT]
+        paymentId:
+          type: ["string", "null"]
+        queueEntryId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PaymentItem:
+      type: object
+      required: [id, reference, tickets, amountKobo, amountNaira, status, provider, createdAt]
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+        tickets:
+          type: integer
+        amountKobo:
+          type: integer
+        amountNaira:
+          type: integer
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        provider:
+          type: string
+        verifiedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    WalletSummary:
+      type: object
+      required: [balance, ticketPriceKobo, ticketPriceNaira, ledger, payments]
+      properties:
+        balance:
+          type: integer
+        ticketPriceKobo:
+          type: integer
+        ticketPriceNaira:
+          type: integer
+        ledger:
+          type: array
+          items:
+            $ref: "#/components/schemas/LedgerItem"
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaymentItem"
+
+    PaymentInitiateInput:
+      type: object
+      required: [tickets]
+      properties:
+        tickets:
+          type: integer
+          minimum: 1
+          maximum: 20
+
+    PaymentInitiateResponse:
+      type: object
+      required: [paymentRedirectUrl, reference, amountNaira, tickets, mode]
+      properties:
+        paymentRedirectUrl:
+          type: string
+        reference:
+          type: string
+        amountNaira:
+          type: integer
+        tickets:
+          type: integer
+        mode:
+          type: string
+          enum: [novac, mock]
+
+    PaymentStatusResponse:
+      type: object
+      required: [payment, walletBalance]
+      properties:
+        payment:
+          $ref: "#/components/schemas/PaymentItem"
+        walletBalance:
+          type: integer
+
+    MockPaymentInput:
+      type: object
+      required: [reference, outcome]
+      properties:
+        reference:
+          type: string
+        outcome:
+          type: string
+          enum: [successful, failed, abandoned]
+
+    QueueJoinInput:
+      type: object
+      required: [routeId]
+      properties:
+        routeId:
+          type: integer
+
+    QueueCheckinInput:
+      type: object
+      required: [stopCode, token]
+      properties:
+        stopCode:
+          type: string
+        token:
+          type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+
+    QueueEntryDetail:
+      type: object
+      required:
+        - id
+        - routeId
+        - routeName
+        - fromStopId
+        - fromStopCode
+        - fromStopName
+        - toName
+        - mode
+        - passengerName
+        - partySize
+        - ticketsNeeded
+        - status
+        - joinedAt
+        - boardCode
+        - paidAtStand
+      properties:
+        id:
+          type: string
+        userId:
+          type: ["string", "null"]
+        passengerName:
+          type: string
+        passengerPhone:
+          type: ["string", "null"]
+        routeId:
+          type: integer
+        routeName:
+          type: string
+        fromStopId:
+          type: integer
+        fromStopCode:
+          type: string
+        fromStopName:
+          type: string
+        toName:
+          type: string
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        partySize:
+          type: integer
+        ticketsNeeded:
+          type: integer
+        status:
+          $ref: "#/components/schemas/QueueStatus"
+        joinedAt:
+          type: string
+        checkInAt:
+          type: ["string", "null"]
+        checkInMethod:
+          type: ["string", "null"]
+        calledAt:
+          type: ["string", "null"]
+        callExpiresAt:
+          type: ["string", "null"]
+        boardedAt:
+          type: ["string", "null"]
+        vehicleId:
+          type: ["integer", "null"]
+        vehicleCode:
+          type: ["string", "null"]
+        boardCode:
+          type: string
+        boardToken:
+          type: ["string", "null"]
+        paidAtStand:
+          type: boolean
+
+    MyQueueResponse:
+      type: object
+      required: [entry, position, totalPresent, totalWaiting, eta, walletBalance]
+      properties:
+        entry:
+          anyOf:
+            - $ref: "#/components/schemas/QueueEntryDetail"
+            - type: "null"
+        position:
+          type: ["integer", "null"]
+        totalPresent:
+          type: integer
+        totalWaiting:
+          type: integer
+        eta:
+          $ref: "#/components/schemas/WaitEstimate"
+        walletBalance:
+          type: integer
+
+    StaffQueueCounts:
+      type: object
+      required: [called, present, waitingRemote, boardedToday]
+      properties:
+        called:
+          type: integer
+        present:
+          type: integer
+        waitingRemote:
+          type: integer
+        boardedToday:
+          type: integer
+
+    StaffQueueResponse:
+      type: object
+      required: [route, counts, called, present, waitingRemote, recentBoarded]
+      properties:
+        route:
+          $ref: "#/components/schemas/RouteItem"
+        counts:
+          $ref: "#/components/schemas/StaffQueueCounts"
+        called:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueueEntryDetail"
+        present:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueueEntryDetail"
+        waitingRemote:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueueEntryDetail"
+        recentBoarded:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueueEntryDetail"
+
+    VehicleArriveInput:
+      type: object
+      required: [routeId, vehicleId, freeSeats]
+      properties:
+        routeId:
+          type: integer
+        vehicleId:
+          type: integer
+        freeSeats:
+          type: integer
+          minimum: 1
+          maximum: 120
+
+    VehicleArriveResponse:
+      type: object
+      required: [departureId, calledCount, calledEntries, vehicleCode, freeSeats]
+      properties:
+        departureId:
+          type: integer
+        calledCount:
+          type: integer
+        calledEntries:
+          type: array
+          items:
+            $ref: "#/components/schemas/QueueEntryDetail"
+        vehicleCode:
+          type: string
+        freeSeats:
+          type: integer
+
+    StaffManualCheckinInput:
+      type: object
+      required: [entryId, reason]
+      properties:
+        entryId:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+
+    StaffWalkupInput:
+      type: object
+      required: [name, routeId, paidAtStand]
+      properties:
+        name:
+          type: string
+          minLength: 2
+        phone:
+          type: string
+        routeId:
+          type: integer
+        paidAtStand:
+          type: boolean
+
+    StaffRemoveInput:
+      type: object
+      required: [entryId, reason]
+      properties:
+        entryId:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+
+    BoardInput:
+      type: object
+      properties:
+        token:
+          type: string
+        code:
+          type: string
+        routeId:
+          type: ["integer", "null"]
+        vehicleId:
+          type: ["integer", "null"]
+
+    BoardResponse:
+      type: object
+      required:
+        - status
+        - passengerName
+        - routeName
+        - ticketsDeducted
+        - paidAtStand
+        - boardedAt
+        - boardCode
+      properties:
+        status:
+          type: string
+        passengerName:
+          type: string
+        routeName:
+          type: string
+        vehicleCode:
+          type: ["string", "null"]
+        ticketsDeducted:
+          type: integer
+        remainingBalance:
+          type: ["integer", "null"]
+        paidAtStand:
+          type: boolean
+        boardedAt:
+          type: string
+        boardCode:
+          type: string
+
+    HourlyBoardingPoint:
+      type: object
+      required: [hour, count]
+      properties:
+        hour:
+          type: string
+        count:
+          type: integer
+
+    RouteQueueStat:
+      type: object
+      required: [routeId, routeName, fromStopName, mode, ticketsRequired, waitingRemote, present, called, boardedToday]
+      properties:
+        routeId:
+          type: integer
+        routeName:
+          type: string
+        fromStopName:
+          type: string
+        mode:
+          $ref: "#/components/schemas/TransportMode"
+        ticketsRequired:
+          type: integer
+        waitingRemote:
+          type: integer
+        present:
+          type: integer
+        called:
+          type: integer
+        boardedToday:
+          type: integer
+
+    AdminStatsResponse:
+      type: object
+      required:
+        - waitingNow
+        - presentNow
+        - calledNow
+        - boardedToday
+        - ticketsSoldToday
+        - revenueTodayKobo
+        - revenueTodayNaira
+        - avgWaitMinutes
+        - boardingsPerHour
+        - routeQueues
+        - isDemoData
+      properties:
+        waitingNow:
+          type: integer
+        presentNow:
+          type: integer
+        calledNow:
+          type: integer
+        boardedToday:
+          type: integer
+        ticketsSoldToday:
+          type: integer
+        revenueTodayKobo:
+          type: integer
+        revenueTodayNaira:
+          type: integer
+        avgWaitMinutes:
+          type: ["number", "null"]
+        boardingsPerHour:
+          type: array
+          items:
+            $ref: "#/components/schemas/HourlyBoardingPoint"
+        routeQueues:
+          type: array
+          items:
+            $ref: "#/components/schemas/RouteQueueStat"
+        isDemoData:
+          type: boolean
+
+    SettingsMap:
+      type: object
+      required:
+        - ticketPriceKobo
+        - callWindowSeconds
+        - defaultBusSeats
+        - defaultTricycleSeats
+        - operatorName
+        - maxTicketsPerPurchase
+        - tricycleFleetCount
+      properties:
+        ticketPriceKobo:
+          type: integer
+        callWindowSeconds:
+          type: integer
+        defaultBusSeats:
+          type: integer
+        defaultTricycleSeats:
+          type: integer
+        operatorName:
+          type: string
+        maxTicketsPerPurchase:
+          type: integer
+        tricycleFleetCount:
+          type: integer
+
+    SettingsUpdate:
+      type: object
+      properties:
+        ticketPriceKobo:
+          type: integer
+          minimum: 100
+        callWindowSeconds:
+          type: integer
+          minimum: 10
+          maximum: 3600
+        defaultBusSeats:
+          type: integer
+          minimum: 1
+          maximum: 120
+        defaultTricycleSeats:
+          type: integer
+          minimum: 1
+          maximum: 20
+        operatorName:
+          type: string
+          minLength: 1
+        maxTicketsPerPurchase:
+          type: integer
+          minimum: 1
+          maximum: 100
+        tricycleFleetCount:
+          type: integer
+          minimum: 0
+          maximum: 500
+
+    AdminPaymentItem:
+      type: object
+      required:
+        - id
+        - reference
+        - userId
+        - userName
+        - userEmail
+        - tickets
+        - amountKobo
+        - amountNaira
+        - status
+        - provider
+        - createdAt
+      properties:
+        id:
+          type: string
+        reference:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+        userEmail:
+          type: string
+        tickets:
+          type: integer
+        amountKobo:
+          type: integer
+        amountNaira:
+          type: integer
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        provider:
+          type: string
+        verifiedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AuditLogItem:
+      type: object
+      required: [id, action, entity, entityId, createdAt]
+      properties:
+        id:
+          type: integer
+        actorId:
+          type: ["string", "null"]
+        actorName:
+          type: ["string", "null"]
+        actorEmail:
+          type: ["string", "null"]
+        action:
+          type: string
+        entity:
+          type: string
+        entityId:
+          type: string
+        reason:
+          type: ["string", "null"]
+        meta:
+          type: ["object", "null"]
+          additionalProperties: true
+        createdAt:
+          type: string

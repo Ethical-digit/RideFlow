@@ -1,0 +1,30 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "vo7hWfBjHUOTW5dVlyFJ7"
+uri = "file://.local/outputs/OAU-RideFlow-Pitch-Deck.pdf"
+type = "pdf"
+title = "OAU RideFlow Pitch Deck.pdf"
+logical_id = "2649eeae-e25d-4852-b2d5-7e57623e4b05"
+
+[[outputs]]
+id = "K1LG0J0b-7ONmvvuOMiJU"
+uri = "file://screenshots/oau-rideflow-preview.jpg"
+type = "image"
+title = "OAU RideFlow Product Screenshot"
+description = "Clean 1280x720 screenshot of OAU RideFlow ready to upload to the hackathon submission form."
+logical_id = "1fd2836c-4f0f-4ff0-a830-aebb018dc320"
+content_hash = "sha256:bace12153d9f6a54b519d4fbb7ed8e3ea968736fdb1692dbf4fba62e6130885e"
+size = 98196
+mtime_ms = 1797119469031
+storage_uri = "gcs://replit-rams-assets-picard/rams/assets/repl:bbf6b71a-2dd9-4dcf-9f23-7b0314dab01c/1fd2836c-4f0f-4ff0-a830-aebb018dc320/c6e45f4d-760c-4790-8ce9-3bdf53ef29b1"
+storage_version_token = "1797119501713286"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "xDhPj6WQmjAEaIK7vuL3T"
+uri = "file://artifacts/rideflow-demo/public/audio/bg_music.mp3"
+type = "audio"
+title = "background music"
+description = "Generated music: Afro-house inspired upbeat electronic instrumental scoring a mobile app product demo. Warm log drum, shakers, bright plucked synth, 118 BPM, optimistic and confident. Short intro, gr…"

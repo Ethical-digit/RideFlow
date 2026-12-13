@@ -1,0 +1,28 @@
+kind = "slides"
+previewPath = "/rideflow-deck/"
+title = "OAU RideFlow Pitch Deck"
+description = "An 8-slide hackathon pitch deck for OAU RideFlow, covering the Obafemi Awolowo University campus transport bottleneck, NOVAC Payment ticketing, fair QR virtual queues, race-safe staff consoles, live operator dashboard, and verified MVP rollout."
+version = "1.0.0"
+id = "artifacts/rideflow-deck"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/rideflow-deck/" ]
+localPort = 21345
+
+[services.development]
+run = "pnpm --filter @workspace/rideflow-deck run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rideflow-deck", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/rideflow-deck/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21345"
+BASE_PATH = "/rideflow-deck/"

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "d1630330-4de9-4cb1-87d5-ba0f2a567953",
+    "position": 1,
+    "filepath": "src/pages/slides/Cover.tsx",
+    "title": "OAU RideFlow",
+    "description": "Title slide",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b473125e-d741-46d9-8dc6-a20166030b93",
+    "position": 2,
+    "filepath": "src/pages/slides/Bottleneck.tsx",
+    "title": "The campus transport bottleneck",
+    "description": "Problem",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a23c0249-ec6b-4e78-8d19-60e02c51d588",
+    "position": 3,
+    "filepath": "src/pages/slides/Journey.tsx",
+    "title": "One seamless student journey",
+    "description": "Student flow",
+    "speakerNotes": ""
+  },
+  {
+    "id": "63d4c99d-2508-43b1-ba8c-be4b137176ff",
+    "position": 4,
+    "filepath": "src/pages/slides/Fairness.tsx",
+    "title": "Designed for fairness and inclusion",
+    "description": "Fairness",
+    "speakerNotes": ""
+  },
+  {
+    "id": "3c77d0cd-fafc-42e4-9c90-bc1c1f37d6b6",
+    "position": 5,
+    "filepath": "src/pages/slides/Payments.tsx",
+    "title": "Bank-grade NOVAC Payment safety",
+    "description": "Payments",
+    "speakerNotes": ""
+  },
+  {
+    "id": "953ada83-b023-4f82-a032-eb89d50f59b3",
+    "position": 6,
+    "filepath": "src/pages/slides/Operators.tsx",
+    "title": "Race-safe Dispatcher and Conductor tools",
+    "description": "Operator tools",
+    "speakerNotes": ""
+  },
+  {
+    "id": "a85c2d94-68a8-4a05-813e-a0f4253bd1d5",
+    "position": 7,
+    "filepath": "src/pages/slides/Dashboard.tsx",
+    "title": "Live operator dashboard and control",
+    "description": "Dashboard",
+    "speakerNotes": ""
+  },
+  {
+    "id": "ae07ec2d-85e5-40b0-b641-890cb0df7186",
+    "position": 8,
+    "filepath": "src/pages/slides/Rollout.tsx",
+    "title": "Verified MVP and rollout path",
+    "description": "Next steps",
+    "speakerNotes": ""
+  }
+]

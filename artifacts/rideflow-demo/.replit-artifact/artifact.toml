@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/rideflow-demo/"
+title = "OAU RideFlow Demo Video"
+description = "Product demo animation showcasing OAU RideFlow's campus transport ticketing with NOVAC Payment, fair QR stop check-in, race-safe dispatching, boarding passes, and live operator analytics."
+version = "1.0.0"
+id = "artifacts/rideflow-demo"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/rideflow-demo/" ]
+localPort = 20671
+
+[services.development]
+run = "pnpm --filter @workspace/rideflow-demo run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rideflow-demo", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/rideflow-demo/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20671"
+BASE_PATH = "/rideflow-demo/"

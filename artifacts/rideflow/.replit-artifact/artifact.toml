@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "OAU RideFlow"
+description = "Mobile-first campus transport ticketing and virtual queue platform for Obafemi Awolowo University (OAU), with NOVAC Payment wallet top-ups, QR stop check-in, race-safe dispatching, boarding verification, and live operator analytics."
+version = "1.0.0"
+id = "artifacts/rideflow"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 26069
+
+[services.development]
+run = "pnpm --filter @workspace/rideflow run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/rideflow", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/rideflow/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "26069"
+BASE_PATH = "/"
